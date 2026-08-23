@@ -39,6 +39,7 @@ h4{margin:20px 0 8px;color:var(--p)}
 .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .mini{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 9px;color:var(--p);font-size:12px}
 .mini.primary{background:var(--p);color:#fff;border-color:var(--p)}
+.mini.danger,.btn.danger{color:var(--danger);background:#fff0f0;border:1px solid #f4cccc}
 .section-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .btn{border:0;background:var(--p);color:#fff;border-radius:11px;padding:11px 13px;font-weight:750}
 .btn.secondary{background:var(--lav);color:var(--p)}

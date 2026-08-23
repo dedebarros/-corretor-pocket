@@ -44,6 +44,10 @@ function telLink(phone){return `tel:${(phone||'').replace(/[^\d+]/g,'')}`}
 function mapLink(addr){return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr||'')}`}
 
 async function clients(){return (await getAll('clients')).filter(x=>!x.deleted)}
+async function visibleRecords(name){
+  const activeIds=new Set((await clients()).map(c=>c.id));
+  return (await getAll(name)).filter(x=>!x.deleted&&(!x.clientId||activeIds.has(x.clientId)));
+}
 async function clientById(id){return id?await getOne('clients',id):null}
 async function fillClientSelect(){
   const list=(await clients()).sort((a,b)=>a.name.localeCompare(b.name));
@@ -58,7 +62,7 @@ async function render(){
   await Promise.all([renderKpis(),renderPriority(),renderAgenda(),renderClients(),renderTasks(),renderVisits(),renderSyncStatus()]);
 }
 async function renderKpis(){
-  const cs=await clients(), ts=await getAll('tasks'), vs=await getAll('visits'), ps=await getAll('proposals');
+  const cs=await clients(), [ts,vs,ps]=await Promise.all(['tasks','visits','proposals'].map(visibleRecords));
   const open=ts.filter(t=>!t.done), overdue=open.filter(t=>t.dueAt && new Date(t.dueAt)<new Date()).length;
   const todayVisits=vs.filter(v=>sameDay(v.when)).length;
   const todayProps=ps.filter(p=>sameDay(p.createdAt)).length;
@@ -67,7 +71,7 @@ async function renderKpis(){
   ].map(([l,n])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('');
 }
 async function renderPriority(){
-  const ts=(await getAll('tasks')).filter(t=>!t.done).sort((a,b)=>new Date(a.dueAt||'9999')-new Date(b.dueAt||'9999')).slice(0,5);
+  const ts=(await visibleRecords('tasks')).filter(t=>!t.done).sort((a,b)=>new Date(a.dueAt||'9999')-new Date(b.dueAt||'9999')).slice(0,5);
   const map=Object.fromEntries((await clients()).map(c=>[c.id,c]));
   $('#priorityList').innerHTML=ts.length?ts.map(t=>{
     const c=map[t.clientId], late=t.dueAt&&new Date(t.dueAt)<new Date();
@@ -75,11 +79,12 @@ async function renderPriority(){
       <div class="muted">${c?esc(c.name)+' · ':''}${fmtDateTime(t.dueAt)}</div></div>
       <span class="badge ${late?'danger':''}">${late?'Atrasada':'Pendente'}</span></div>
       <div class="actions"><button class="mini primary" onclick="completeTask('${t.id}')">Concluir</button>
-      <button class="mini" onclick="postponeTask('${t.id}',1)">+1 dia</button></div></div>`;
+      <button class="mini" onclick="postponeTask('${t.id}',1)">+1 dia</button>
+      <button class="mini danger" onclick="deleteRecord('tasks','${t.id}','tarefa','${t.clientId||''}')">Excluir</button></div></div>`;
   }).join(''):'<div class="empty">Nenhuma prioridade pendente.</div>';
 }
 async function renderAgenda(){
-  const vs=(await getAll('visits')).filter(v=>sameDay(v.when)).sort((a,b)=>new Date(a.when)-new Date(b.when));
+  const vs=(await visibleRecords('visits')).filter(v=>sameDay(v.when)).sort((a,b)=>new Date(a.when)-new Date(b.when));
   const map=Object.fromEntries((await clients()).map(c=>[c.id,c]));
   $('#todayAgenda').innerHTML=vs.length?vs.map(v=>{
     const c=map[v.clientId];
@@ -100,7 +105,7 @@ async function renderClients(){
     ${c.phone?`<div class="actions"><a class="mini primary" onclick="event.stopPropagation()" href="${waLink(c.phone,'Olá, '+c.name+'.')}">WhatsApp</a></div>`:''}</div>`).join(''):'<div class="empty">Nenhum cliente encontrado.</div>';
 }
 async function renderTasks(){
-  let list=await getAll('tasks'); const now=new Date();
+  let list=await visibleRecords('tasks'); const now=new Date();
   if(taskFilter==='open') list=list.filter(t=>!t.done);
   if(taskFilter==='overdue') list=list.filter(t=>!t.done&&t.dueAt&&new Date(t.dueAt)<now);
   if(taskFilter==='done') list=list.filter(t=>t.done);
@@ -109,16 +114,17 @@ async function renderTasks(){
   $('#tasksList').innerHTML=list.length?list.map(t=>`<div class="card"><div class="row"><div class="grow"><b>${esc(t.title)}</b>
     <div class="muted">${esc(map[t.clientId]?.name||'Sem cliente')} · ${fmtDateTime(t.dueAt)}</div></div>
     <span class="badge ${!t.done&&t.dueAt&&new Date(t.dueAt)<now?'danger':t.done?'ok':''}">${t.done?'Concluída':'Pendente'}</span></div>
-    ${!t.done?`<div class="actions"><button class="mini primary" onclick="completeTask('${t.id}')">Concluir</button><button class="mini" onclick="postponeTask('${t.id}',1)">+1 dia</button></div>`:''}</div>`).join('')
+    <div class="actions">${!t.done?`<button class="mini primary" onclick="completeTask('${t.id}')">Concluir</button><button class="mini" onclick="postponeTask('${t.id}',1)">+1 dia</button>`:''}<button class="mini danger" onclick="deleteRecord('tasks','${t.id}','tarefa','${t.clientId||''}')">Excluir</button></div></div>`).join('')
     :'<div class="empty">Nenhuma tarefa nesta categoria.</div>';
 }
 async function renderVisits(){
-  const list=(await getAll('visits')).sort((a,b)=>new Date(a.when)-new Date(b.when));
+  const list=(await visibleRecords('visits')).sort((a,b)=>new Date(a.when)-new Date(b.when));
   const map=Object.fromEntries((await clients()).map(c=>[c.id,c]));
   $('#visitsList').innerHTML=list.length?list.map(v=>`<div class="card"><div class="row"><div class="grow"><b>${fmtDateTime(v.when)} · ${esc(map[v.clientId]?.name||'Cliente')}</b>
     <div class="muted">${esc(v.property||'Imóvel')} ${v.address?'· '+esc(v.address):''}</div></div><span class="badge">${esc(v.status||'Agendada')}</span></div>
     <div class="actions">${v.address?`<a class="mini" target="_blank" href="${mapLink(v.address)}">Mapa</a>`:''}
-    ${v.status!=='Realizada'?`<button class="mini primary" onclick="openFeedback('${v.id}')">Finalizar visita</button>`:''}</div></div>`).join('')
+    ${v.status!=='Realizada'?`<button class="mini primary" onclick="openFeedback('${v.id}')">Finalizar visita</button>`:''}
+    <button class="mini danger" onclick="deleteRecord('visits','${v.id}','visita','${v.clientId||''}')">Excluir</button></div></div>`).join('')
     :'<div class="empty">Nenhuma visita registrada.</div>';
 }
 async function renderSyncStatus(){
@@ -131,6 +137,47 @@ async function completeTask(id){
 async function postponeTask(id,days){
   const t=await getOne('tasks',id); if(!t)return; const d=t.dueAt?new Date(t.dueAt):new Date(); d.setDate(d.getDate()+days);
   await putOne('tasks',stamp({...t,dueAt:d.toISOString()})); await render();
+}
+function tombstone(item){
+  const now=new Date().toISOString();
+  return {id:item.id,...(item.clientId?{clientId:item.clientId}:{}),deleted:true,purged:true,deletedAt:now,createdAt:item.createdAt||now,updatedAt:now};
+}
+async function deleteRecord(storeName,id,label,clientId=''){
+  if(!confirm(`Excluir esta ${label} definitivamente? Esta ação não poderá ser desfeita.`))return;
+  const item=await getOne(storeName,id);if(!item)return;
+  await putOne(storeName,tombstone(item));await render();
+  if(clientId&&$('#clientDetailDialog').open)await showClient(clientId);
+}
+async function archiveClient(id){
+  const c=await getOne('clients',id);if(!c)return;
+  if(!confirm(`Arquivar ${c.name}? O cliente sairá das listas, mas poderá ser restaurado depois.`))return;
+  await putOne('clients',stamp({...c,deleted:true,archived:true,archivedAt:new Date().toISOString()}));
+  if($('#clientDetailDialog').open)closeDlg('clientDetailDialog');
+  await fillClientSelect();await render();
+}
+async function renderArchivedClients(){
+  const list=(await getAll('clients')).filter(c=>c.deleted&&!c.purged).sort((a,b)=>a.name.localeCompare(b.name));
+  $('#archivedClientsList').innerHTML=list.length?list.map(c=>`<div class="card"><div class="row"><div class="grow"><b>${esc(c.name)}</b><div class="muted">${esc(c.phone||'Sem WhatsApp')} · Arquivado em ${fmtFullDate(c.archivedAt)}</div></div></div><div class="actions"><button class="mini primary" onclick="restoreClient('${c.id}')">Restaurar</button><button class="mini danger" onclick="purgeClient('${c.id}')">Excluir definitivamente</button></div></div>`).join(''):'<div class="empty">Nenhum cliente arquivado.</div>';
+}
+async function openArchivedClients(){
+  if($('#settingsDialog').open)closeDlg('settingsDialog');
+  await renderArchivedClients();
+  if(!$('#archivedClientsDialog').open)openDlg('archivedClientsDialog');
+}
+async function restoreClient(id){
+  const c=await getOne('clients',id);if(!c||c.purged)return;
+  await putOne('clients',stamp({...c,deleted:false,archived:false,archivedAt:''}));
+  await fillClientSelect();await render();await renderArchivedClients();
+}
+async function purgeClient(id){
+  const c=await getOne('clients',id);if(!c)return;
+  if(!confirm(`Excluir definitivamente ${c.name} e todo o histórico relacionado? Esta ação não poderá ser desfeita.`))return;
+  for(const storeName of ['interactions','tasks','visits','proposals','properties']){
+    const related=(await getAll(storeName)).filter(x=>x.clientId===id&&!x.purged);
+    for(const item of related)await putOne(storeName,tombstone(item));
+  }
+  await putOne('clients',tombstone(c));
+  await fillClientSelect();await render();await renderArchivedClients();
 }
 async function openClientForm(id=''){
   $('#clientForm').reset(); $('#clientId').value=id; $('#clientDialogTitle').textContent=id?'Editar cliente':'Novo cliente';
@@ -151,14 +198,14 @@ async function saveClient(e){
 }
 async function showClient(id){
   const c=await getOne('clients',id); if(!c)return;
-  const ints=(await getAll('interactions')).filter(x=>x.clientId===id);
-  const vs=(await getAll('visits')).filter(x=>x.clientId===id);
-  const ps=(await getAll('proposals')).filter(x=>x.clientId===id);
-  const ts=(await getAll('tasks')).filter(x=>x.clientId===id&&!x.done);
+  const ints=(await getAll('interactions')).filter(x=>x.clientId===id&&!x.deleted);
+  const vs=(await getAll('visits')).filter(x=>x.clientId===id&&!x.deleted);
+  const ps=(await getAll('proposals')).filter(x=>x.clientId===id&&!x.deleted);
+  const ts=(await getAll('tasks')).filter(x=>x.clientId===id&&!x.deleted&&!x.done);
   const hist=[
-    ...ints.map(x=>({d:x.createdAt,t:x.type||'Contato',x:x.notes})),
-    ...vs.map(x=>({d:x.when,t:'Visita',x:(x.property||'')+(x.feedbackInterest?' · Interesse '+x.feedbackInterest:'')})),
-    ...ps.map(x=>({d:x.createdAt,t:'Proposta',x:(x.value||'')+' '+(x.property||'')}))
+    ...ints.map(x=>({d:x.createdAt,t:x.type||'Contato',x:x.notes,store:'interactions',id:x.id,label:'contato'})),
+    ...vs.map(x=>({d:x.when,t:'Visita',x:(x.property||'')+(x.feedbackInterest?' · Interesse '+x.feedbackInterest:''),store:'visits',id:x.id,label:'visita'})),
+    ...ps.map(x=>({d:x.createdAt,t:'Proposta',x:(x.value||'')+' '+(x.property||''),store:'proposals',id:x.id,label:'proposta'}))
   ].sort((a,b)=>new Date(b.d)-new Date(a.d)).slice(0,12);
   $('#detailName').textContent=c.name;
   $('#detailBody').innerHTML=`
@@ -170,12 +217,13 @@ async function showClient(id){
       <button class="mini" onclick="generateClientPDF('${c.id}')">Ficha PDF</button>
       <button class="mini" onclick="prefillAction('contact','${c.id}')">Registrar contato</button>
       <button class="mini" onclick="prefillAction('visit','${c.id}')">Agendar visita</button>
+      <button class="mini danger" onclick="archiveClient('${c.id}')">Arquivar cliente</button>
     </div>
     <h4>Busca</h4><div class="card"><div><b>Preferências</b><div class="muted">${esc(c.preferences||'—')}</div></div>
     <div style="margin-top:8px"><b>Não aceita / objeções</b><div class="muted">${esc(c.objections||'—')}</div></div></div>
-    <h4>Próximas ações</h4>${ts.length?ts.map(t=>`<div class="card"><b>${esc(t.title)}</b><div class="muted">${fmtDateTime(t.dueAt)}</div></div>`).join(''):'<div class="empty">Nenhuma pendência.</div>'}
-    <h4>Histórico</h4><div class="timeline">${hist.length?hist.map(h=>`<div class="timeline-item"><b>${esc(h.t)} · ${fmtDateTime(h.d)}</b><div class="muted">${esc(h.x||'')}</div></div>`).join(''):'<div class="muted">Sem histórico.</div>'}</div>`;
-  openDlg('clientDetailDialog');
+    <h4>Próximas ações</h4>${ts.length?ts.map(t=>`<div class="card"><b>${esc(t.title)}</b><div class="muted">${fmtDateTime(t.dueAt)}</div><div class="actions"><button class="mini danger" onclick="deleteRecord('tasks','${t.id}','tarefa','${c.id}')">Excluir</button></div></div>`).join(''):'<div class="empty">Nenhuma pendência.</div>'}
+    <h4>Histórico</h4><div class="timeline">${hist.length?hist.map(h=>`<div class="timeline-item"><b>${esc(h.t)} · ${fmtDateTime(h.d)}</b><div class="muted">${esc(h.x||'')}</div><div class="actions"><button class="mini danger" onclick="deleteRecord('${h.store}','${h.id}','${h.label}','${c.id}')">Excluir registro</button></div></div>`).join(''):'<div class="muted">Sem histórico.</div>'}</div>`;
+  if(!$('#clientDetailDialog').open) openDlg('clientDetailDialog');
 }
 async function prefillAction(type,clientId){
   closeDlg('clientDetailDialog'); await openAction(type); $('#clientSelect').value=clientId;
@@ -236,7 +284,7 @@ async function exportJson(){
 function csvCell(value){return `"${String(value??'').replace(/"/g,'""')}"`}
 async function exportClientsCsv(){
   const cs=(await clients()).sort((a,b)=>a.name.localeCompare(b.name));
-  const [ints,visits,proposals,tasks]=await Promise.all(['interactions','visits','proposals','tasks'].map(getAll));
+  const [ints,visits,proposals,tasks]=(await Promise.all(['interactions','visits','proposals','tasks'].map(getAll))).map(rows=>rows.filter(x=>!x.deleted));
   const headers=['Nome','WhatsApp','Status','Origem','Perfil procurado','Faixa de valor','Regiões','Preferências','Objeções','Último contato','Última observação','Visitas','Propostas','Pendências abertas','Criado em','Atualizado em'];
   const rows=cs.map(c=>{
     const clientInts=ints.filter(x=>x.clientId===c.id).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
@@ -262,10 +310,10 @@ async function generateClientPDF(id){
   const c=await getOne('clients',id);
   if(!c){reportWindow.close();return;}
   const [allInts,allVisits,allProposals,allTasks]=await Promise.all(['interactions','visits','proposals','tasks'].map(getAll));
-  const ints=allInts.filter(x=>x.clientId===id).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
-  const visits=allVisits.filter(x=>x.clientId===id).sort((a,b)=>new Date(b.when)-new Date(a.when));
-  const proposals=allProposals.filter(x=>x.clientId===id).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
-  const tasks=allTasks.filter(x=>x.clientId===id).sort((a,b)=>new Date(b.dueAt||b.createdAt)-new Date(a.dueAt||a.createdAt));
+  const ints=allInts.filter(x=>x.clientId===id&&!x.deleted).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  const visits=allVisits.filter(x=>x.clientId===id&&!x.deleted).sort((a,b)=>new Date(b.when)-new Date(a.when));
+  const proposals=allProposals.filter(x=>x.clientId===id&&!x.deleted).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  const tasks=allTasks.filter(x=>x.clientId===id&&!x.deleted).sort((a,b)=>new Date(b.dueAt||b.createdAt)-new Date(a.dueAt||a.createdAt));
   const generatedAt=new Date().toLocaleString('pt-BR');
   const title=`Ficha de ${String(c.name||'cliente').replace(/[^a-zA-ZÀ-ÿ0-9 -]/g,'').trim()}`;
   const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${reportValue(title)}</title><style>
@@ -312,9 +360,10 @@ document.addEventListener('DOMContentLoaded',async()=>{
   $('#settingsBtn').addEventListener('click',async()=>{await loadSettings();openDlg('settingsDialog')});
   $('#exportJsonBtn').addEventListener('click',exportJson);
   $('#exportCsvBtn').addEventListener('click',exportClientsCsv);
+  $('#manageArchivedBtn').addEventListener('click',openArchivedClients);
   $('#importJsonInput').addEventListener('change',e=>e.target.files[0]&&importJson(e.target.files[0]));
   $('#cloudLoginBtn').addEventListener('click',cloudLogin); $('#syncNowBtn').addEventListener('click',syncNow);
   await fillClientSelect(); await render();
-  if('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js?v=2.3');
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js?v=2.4');
   window.addEventListener('online',async()=>{if(await Cloud.enabled()) try{await Cloud.sync();await render()}catch{}});
 });

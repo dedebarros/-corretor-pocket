@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#370056">
   <title>Corretor Pocket V2</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/app.css?v=2.3">
+  <link rel="stylesheet" href="css/app.css?v=2.4">
 </head>
 <body>
 <div class="app">
@@ -236,6 +236,7 @@
     <p class="muted">Use o CSV para levar a lista de clientes ao Excel ou a outro CRM. A ficha em PDF fica disponível dentro de cada cliente.</p>
     <div class="button-stack">
       <button class="btn secondary" id="exportCsvBtn">Exportar clientes em CSV</button>
+      <button class="btn ghost" id="manageArchivedBtn">Clientes arquivados</button>
     </div>
 
     <h4>Sincronização em nuvem</h4>
@@ -254,8 +255,20 @@
   </div>
 </dialog>
 
-<script src="js/db.js?v=2.3"></script>
-<script src="js/cloud.js?v=2.3"></script>
-<script src="js/app.js?v=2.3"></script>
+<!-- CLIENTES ARQUIVADOS -->
+<dialog id="archivedClientsDialog">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Clientes arquivados</h3>
+      <button type="button" class="icon-btn" data-close="archivedClientsDialog">✕</button>
+    </div>
+    <p class="muted">Restaure o cliente ou exclua definitivamente o cadastro e os registros relacionados.</p>
+    <div id="archivedClientsList"></div>
+  </div>
+</dialog>
+
+<script src="js/db.js?v=2.4"></script>
+<script src="js/cloud.js?v=2.4"></script>
+<script src="js/app.js?v=2.4"></script>
 </body>
 </html>

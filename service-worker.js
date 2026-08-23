@@ -1,5 +1,5 @@
-const CACHE='corretor-pocket-v2-5';
-const ASSETS=['./','./index.html','./css/app.css?v=2.3','./js/db.js?v=2.3','./js/cloud.js?v=2.3','./js/app.js?v=2.3','./manifest.json'];
+const CACHE='corretor-pocket-v2-6';
+const ASSETS=['./','./index.html','./css/app.css?v=2.4','./js/db.js?v=2.4','./js/cloud.js?v=2.4','./js/app.js?v=2.4','./manifest.json'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(
   caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())
