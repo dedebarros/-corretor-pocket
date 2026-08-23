@@ -13,6 +13,24 @@ function bindCurrencyInput(input){
   input.addEventListener('input',()=>{input.value=formatBRLInput(input.value)});
 }
 function bindCurrencyInputs(root=document){root.querySelectorAll('.currency-input').forEach(bindCurrencyInput)}
+function formatWhatsApp(value){
+  let digits=String(value||'').replace(/\D/g,'');
+  if(digits.length>11&&digits.startsWith('55'))digits=digits.slice(2);
+  digits=digits.slice(0,11);
+  if(!digits)return '';
+  if(digits.length<=2)return `(${digits}`;
+  const ddd=digits.slice(0,2), number=digits.slice(2);
+  if(number.length<=5)return `(${ddd}) ${number}`;
+  const firstLength=number.length===8&&number[0]!=='9'?4:5;
+  return `(${ddd}) ${number.slice(0,firstLength)}-${number.slice(firstLength)}`;
+}
+function bindPhoneInput(input){
+  if(!input||input.dataset.phoneBound)return;
+  input.dataset.phoneBound='true';
+  input.inputMode='numeric';
+  input.addEventListener('input',()=>{input.value=formatWhatsApp(input.value)});
+}
+function bindPhoneInputs(root=document){root.querySelectorAll('.phone-input').forEach(bindPhoneInput)}
 const sameDay=(v,d=new Date())=>{if(!v)return false;const x=new Date(v);return x.toDateString()===d.toDateString()};
 const esc=s=>(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 let taskFilter='open';
@@ -77,7 +95,8 @@ async function renderClients(){
     .sort((a,b)=>a.name.localeCompare(b.name));
   $('#clientsList').innerHTML=list.length?list.map(c=>`<div class="card" onclick="showClient('${c.id}')">
     <div class="row"><div class="grow"><b>${esc(c.name)}</b><div class="muted">${esc(c.profile||'Perfil ainda não preenchido')}</div></div>
-    <span class="badge">${esc(c.stage||'Novo')}</span></div></div>`).join(''):'<div class="empty">Nenhum cliente encontrado.</div>';
+    <span class="badge">${esc(c.stage||'Novo')}</span></div>
+    ${c.phone?`<div class="actions"><a class="mini primary" onclick="event.stopPropagation()" href="${waLink(c.phone,'Olá, '+c.name+'.')}">WhatsApp</a></div>`:''}</div>`).join(''):'<div class="empty">Nenhum cliente encontrado.</div>';
 }
 async function renderTasks(){
   let list=await getAll('tasks'); const now=new Date();
@@ -117,7 +136,9 @@ async function openClientForm(id=''){
   if(id){const c=await getOne('clients',id); for(const [k,v] of Object.entries({
     clientName:c.name,clientPhone:c.phone,clientStage:c.stage,clientSource:c.source,clientProfile:c.profile,
     clientBudget:c.budget,clientRegions:c.regions,clientPrefs:c.preferences,clientObjections:c.objections
-  })) if(document.getElementById(k)) document.getElementById(k).value=v||'';}
+  })) if(document.getElementById(k)) document.getElementById(k).value=v||'';
+    $('#clientPhone').value=formatWhatsApp($('#clientPhone').value);
+  }
   openDlg('clientDialog');
 }
 async function saveClient(e){
@@ -230,6 +251,7 @@ async function loadSettings(){
 document.addEventListener('DOMContentLoaded',async()=>{
   await openDB();
   bindCurrencyInputs();
+  bindPhoneInputs();
   $('#dateLabel').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
   $$('.tab').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
   $$('[data-action]').forEach(b=>b.addEventListener('click',()=>openAction(b.dataset.action)));
@@ -243,6 +265,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
   $('#importJsonInput').addEventListener('change',e=>e.target.files[0]&&importJson(e.target.files[0]));
   $('#cloudLoginBtn').addEventListener('click',cloudLogin); $('#syncNowBtn').addEventListener('click',syncNow);
   await fillClientSelect(); await render();
-  if('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js?v=2.1');
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js?v=2.2');
   window.addEventListener('online',async()=>{if(await Cloud.enabled()) try{await Cloud.sync();await render()}catch{}});
 });

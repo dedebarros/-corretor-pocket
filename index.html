@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#370056">
   <title>Corretor Pocket V2</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/app.css?v=2.1">
+  <link rel="stylesheet" href="css/app.css?v=2.2">
 </head>
 <body>
 <div class="app">
@@ -139,7 +139,7 @@
     <input type="hidden" id="clientId">
     <div class="two-col">
       <div><label>Nome *</label><input id="clientName" required></div>
-      <div><label>Telefone</label><input id="clientPhone" inputmode="tel"></div>
+      <div><label>WhatsApp</label><input id="clientPhone" class="phone-input" inputmode="numeric" autocomplete="tel" maxlength="15" placeholder="(69) 99244-5000"></div>
     </div>
     <div class="two-col">
       <div><label>Status</label>
@@ -248,8 +248,8 @@
   </div>
 </dialog>
 
-<script src="js/db.js?v=2.1"></script>
-<script src="js/cloud.js?v=2.1"></script>
-<script src="js/app.js?v=2.1"></script>
+<script src="js/db.js?v=2.2"></script>
+<script src="js/cloud.js?v=2.2"></script>
+<script src="js/app.js?v=2.2"></script>
 </body>
 </html>
