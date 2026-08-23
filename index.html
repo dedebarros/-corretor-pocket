@@ -84,6 +84,11 @@
       <div id="visitsList"></div>
     </section>
   </main>
+
+  <footer class="app-footer">
+    <span>Criação de</span>
+    <strong>André Barros Costa</strong>
+  </footer>
 </div>
 
 <!-- FORM PRINCIPAL -->
@@ -154,7 +159,7 @@
     <label>O que procura</label>
     <input id="clientProfile" placeholder="Ex.: apartamento 3 quartos, 2 vagas">
     <div class="two-col">
-      <div><label>Faixa de valor</label><input id="clientBudget" placeholder="Ex.: até R$ 600 mil"></div>
+      <div><label>Faixa de valor</label><input id="clientBudget" class="currency-input" inputmode="numeric" placeholder="R$ 0,00"></div>
       <div><label>Bairros / regiões</label><input id="clientRegions" placeholder="Ex.: Olaria, Centro"></div>
     </div>
     <label>Preferências</label>
@@ -200,7 +205,7 @@
       <div><label>Faria proposta?</label>
         <select id="feedbackProposal"><option>Talvez</option><option>Sim</option><option>Não</option></select>
       </div>
-      <div><label>Valor mencionado</label><input id="feedbackValue" placeholder="R$ 0,00"></div>
+      <div><label>Valor mencionado</label><input id="feedbackValue" class="currency-input" inputmode="numeric" placeholder="R$ 0,00"></div>
     </div>
     <div class="two-col">
       <div><label>Próxima ação</label><input id="feedbackNext" placeholder="Ex.: retornar amanhã"></div>

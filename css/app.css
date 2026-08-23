@@ -66,6 +66,9 @@ label{display:block;font-size:12px;color:var(--muted);margin:11px 0 5px}
 .button-stack{display:grid;gap:8px}
 .file-btn{text-align:center;position:relative;overflow:hidden}.file-btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .notice{margin-top:10px;padding:9px;border-radius:10px;background:var(--lav);font-size:12px;color:var(--p);display:none}
+.app-footer{margin:34px 0 4px;padding:18px 12px 0;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:12px;letter-spacing:.02em}
+.app-footer span{display:block;margin-bottom:3px}
+.app-footer strong{color:var(--p);font:700 15px Georgia,serif}
 @media(max-width:560px){
   .kpis{grid-template-columns:repeat(2,1fr)}
   .quick-grid{grid-template-columns:repeat(3,1fr)}

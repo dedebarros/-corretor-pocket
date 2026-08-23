@@ -1,6 +1,18 @@
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const fmtDateTime=v=>v?new Date(v).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+const brlFormatter=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+function formatBRLInput(value){
+  const digits=String(value||'').replace(/\D/g,'');
+  return digits?brlFormatter.format(Number(digits)/100):'';
+}
+function bindCurrencyInput(input){
+  if(!input||input.dataset.currencyBound)return;
+  input.dataset.currencyBound='true';
+  input.inputMode='numeric';
+  input.addEventListener('input',()=>{input.value=formatBRLInput(input.value)});
+}
+function bindCurrencyInputs(root=document){root.querySelectorAll('.currency-input').forEach(bindCurrencyInput)}
 const sameDay=(v,d=new Date())=>{if(!v)return false;const x=new Date(v);return x.toDateString()===d.toDateString()};
 const esc=s=>(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 let taskFilter='open';
@@ -152,9 +164,9 @@ async function openAction(type){
   if(type==='lead'){closeDlg('entryDialog'); await openClientForm(); return;}
   if(type==='contact') h=`<div class="two-col"><div><label>Canal</label><select id="f1"><option>WhatsApp</option><option>Ligação</option><option>Presencial</option><option>E-mail</option></select></div><div><label>Resultado</label><select id="f2"><option>Falou</option><option>Não respondeu</option><option>Pediu retorno</option><option>Sem interesse</option></select></div></div>`;
   if(type==='visit') h=`<label>Imóvel</label><input id="f1" placeholder="Nome, código ou referência"><label>Endereço</label><input id="f2" placeholder="Endereço para abrir no Maps"><label>Data e hora da visita</label><input id="f3" type="datetime-local" value="${nowLocal()}">`;
-  if(type==='proposal') h=`<div class="two-col"><div><label>Imóvel</label><input id="f1"></div><div><label>Valor</label><input id="f2" placeholder="R$ 0,00"></div></div>`;
+  if(type==='proposal') h=`<div class="two-col"><div><label>Imóvel</label><input id="f1"></div><div><label>Valor</label><input id="f2" class="currency-input" inputmode="numeric" placeholder="R$ 0,00"></div></div>`;
   if(type==='task') h=`<label>O que precisa ser feito?</label><input id="f1" placeholder="Ex.: retornar proposta">`;
-  $('#dynamicFields').innerHTML=h; openDlg('entryDialog');
+  $('#dynamicFields').innerHTML=h; bindCurrencyInputs($('#dynamicFields')); openDlg('entryDialog');
 }
 async function saveEntry(e){
   e.preventDefault(); const type=$('#entryType').value, clientId=$('#clientSelect').value, notes=$('#notes').value.trim(), next=$('#nextAction').value.trim(), due=$('#nextWhen').value;
@@ -217,6 +229,7 @@ async function loadSettings(){
 }
 document.addEventListener('DOMContentLoaded',async()=>{
   await openDB();
+  bindCurrencyInputs();
   $('#dateLabel').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
   $$('.tab').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
   $$('[data-action]').forEach(b=>b.addEventListener('click',()=>openAction(b.dataset.action)));
