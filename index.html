@@ -3,30 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#370056">
+  <meta name="theme-color" content="#2b0043">
   <title>Corretor Pocket V2</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/app.css?v=2.4">
+  <link rel="stylesheet" href="css/app.css?v=2.5">
 </head>
 <body>
 <div class="app">
-  <header class="topbar">
-    <div>
-      <h1>Corretor Pocket</h1>
-      <small>Seu CRM de rua</small>
-    </div>
-    <button class="icon-btn" id="settingsBtn" title="Configurações">⚙</button>
-  </header>
+  <div class="hero-block">
+    <header class="topbar">
+      <div>
+        <h1>Corretor Pocket</h1>
+        <small>Seu CRM de rua</small>
+      </div>
+      <button class="icon-btn" id="settingsBtn" title="Configurações">⋯</button>
+    </header>
 
-  <section class="hero">
-    <div>
-      <span class="eyebrow" id="dateLabel"></span>
-      <h2>O que precisa da sua atenção?</h2>
-    </div>
-    <div class="sync-pill" id="syncStatus">Local</div>
-  </section>
+    <section class="hero">
+      <div>
+        <span class="eyebrow" id="dateLabel"></span>
+        <h2>O que precisa da sua atenção?</h2>
+      </div>
+      <div class="sync-pill" id="syncStatus">Local</div>
+    </section>
 
-  <section class="kpis" id="kpis"></section>
+    <section class="kpis" id="kpis"></section>
+  </div>
 
   <nav class="tabs">
     <button class="tab active" data-view="home">Hoje</button>
@@ -39,12 +41,12 @@
     <section id="homeView" class="view active">
       <h3>Ação rápida</h3>
       <div class="quick-grid">
-        <button class="quick" data-action="lead"><span>👤</span><b>Novo lead</b></button>
-        <button class="quick" data-action="contact"><span>📞</span><b>Contato</b></button>
-        <button class="quick" data-action="visit"><span>🏠</span><b>Visita</b></button>
-        <button class="quick" data-action="proposal"><span>💰</span><b>Proposta</b></button>
-        <button class="quick" data-action="task"><span>⏰</span><b>Retorno</b></button>
-        <button class="quick" data-action="note"><span>🎤</span><b>Nota rápida</b></button>
+        <button class="quick" data-action="lead"><span>+</span><b>Novo lead</b></button>
+        <button class="quick" data-action="contact"><span>C</span><b>Contato</b></button>
+        <button class="quick" data-action="visit"><span>V</span><b>Visita</b></button>
+        <button class="quick" data-action="proposal"><span>P</span><b>Proposta</b></button>
+        <button class="quick" data-action="task"><span>R</span><b>Retorno</b></button>
+        <button class="quick" data-action="note"><span>N</span><b>Nota</b></button>
       </div>
 
       <h3>Prioridade agora</h3>
@@ -194,10 +196,10 @@
     <input type="hidden" id="feedbackVisitId">
     <label>Nível de interesse</label>
     <div class="interest-grid">
-      <label><input type="radio" name="interest" value="Alto">🔥 Alto</label>
-      <label><input type="radio" name="interest" value="Médio">👍 Médio</label>
-      <label><input type="radio" name="interest" value="Baixo">😐 Baixo</label>
-      <label><input type="radio" name="interest" value="Descartado">❌ Descartado</label>
+      <label><input type="radio" name="interest" value="Alto"> Alto</label>
+      <label><input type="radio" name="interest" value="Médio"> Médio</label>
+      <label><input type="radio" name="interest" value="Baixo"> Baixo</label>
+      <label><input type="radio" name="interest" value="Descartado"> Descartado</label>
     </div>
     <label>Pontos positivos</label><textarea id="feedbackPositive"></textarea>
     <label>Objeções</label><textarea id="feedbackObjections"></textarea>
@@ -267,8 +269,8 @@
   </div>
 </dialog>
 
-<script src="js/db.js?v=2.4"></script>
-<script src="js/cloud.js?v=2.4"></script>
-<script src="js/app.js?v=2.4"></script>
+<script src="js/db.js?v=2.5"></script>
+<script src="js/cloud.js?v=2.5"></script>
+<script src="js/app.js?v=2.5"></script>
 </body>
 </html>
