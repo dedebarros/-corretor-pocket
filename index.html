@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#370056">
+  <title>Corretor Pocket V2</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div>
+      <h1>Corretor Pocket</h1>
+      <small>Seu CRM de rua</small>
+    </div>
+    <button class="icon-btn" id="settingsBtn" title="Configurações">⚙</button>
+  </header>
+
+  <section class="hero">
+    <div>
+      <span class="eyebrow" id="dateLabel"></span>
+      <h2>O que precisa da sua atenção?</h2>
+    </div>
+    <div class="sync-pill" id="syncStatus">Local</div>
+  </section>
+
+  <section class="kpis" id="kpis"></section>
+
+  <nav class="tabs">
+    <button class="tab active" data-view="home">Hoje</button>
+    <button class="tab" data-view="clients">Clientes</button>
+    <button class="tab" data-view="tasks">Pendências</button>
+    <button class="tab" data-view="visits">Visitas</button>
+  </nav>
+
+  <main>
+    <section id="homeView" class="view active">
+      <h3>Ação rápida</h3>
+      <div class="quick-grid">
+        <button class="quick" data-action="lead"><span>👤</span><b>Novo lead</b></button>
+        <button class="quick" data-action="contact"><span>📞</span><b>Contato</b></button>
+        <button class="quick" data-action="visit"><span>🏠</span><b>Visita</b></button>
+        <button class="quick" data-action="proposal"><span>💰</span><b>Proposta</b></button>
+        <button class="quick" data-action="task"><span>⏰</span><b>Retorno</b></button>
+        <button class="quick" data-action="note"><span>🎤</span><b>Nota rápida</b></button>
+      </div>
+
+      <h3>Prioridade agora</h3>
+      <div id="priorityList"></div>
+
+      <h3>Agenda de hoje</h3>
+      <div id="todayAgenda"></div>
+    </section>
+
+    <section id="clientsView" class="view">
+      <div class="section-head">
+        <h3>Clientes</h3>
+        <button class="btn" data-action="lead">+ Cliente</button>
+      </div>
+      <input id="clientSearch" class="search" placeholder="Buscar por nome, telefone ou perfil...">
+      <div id="clientsList"></div>
+    </section>
+
+    <section id="tasksView" class="view">
+      <div class="section-head">
+        <h3>Pendências</h3>
+        <button class="btn" data-action="task">+ Tarefa</button>
+      </div>
+      <div class="filter-row">
+        <button class="chip active" data-taskfilter="open">Abertas</button>
+        <button class="chip" data-taskfilter="overdue">Atrasadas</button>
+        <button class="chip" data-taskfilter="done">Concluídas</button>
+      </div>
+      <div id="tasksList"></div>
+    </section>
+
+    <section id="visitsView" class="view">
+      <div class="section-head">
+        <h3>Visitas</h3>
+        <button class="btn" data-action="visit">+ Visita</button>
+      </div>
+      <div id="visitsList"></div>
+    </section>
+  </main>
+</div>
+
+<!-- FORM PRINCIPAL -->
+<dialog id="entryDialog">
+  <form class="modal" id="entryForm">
+    <div class="modal-head">
+      <h3 id="entryTitle">Novo registro</h3>
+      <button type="button" class="icon-btn" data-close="entryDialog">✕</button>
+    </div>
+    <input type="hidden" id="entryType">
+
+    <label>Cliente</label>
+    <div class="combo">
+      <select id="clientSelect"></select>
+      <button type="button" class="btn secondary" id="newClientInline">Novo</button>
+    </div>
+
+    <div id="dynamicFields"></div>
+
+    <label>Observações</label>
+    <textarea id="notes" placeholder="Registre o que importa para o próximo contato."></textarea>
+
+    <div class="two-col">
+      <div>
+        <label>Próxima ação</label>
+        <input id="nextAction" placeholder="Ex.: enviar 3 opções">
+      </div>
+      <div>
+        <label>Quando</label>
+        <input id="nextWhen" type="datetime-local">
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn ghost" data-close="entryDialog">Cancelar</button>
+      <button type="submit" class="btn">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- CLIENTE -->
+<dialog id="clientDialog">
+  <form class="modal" id="clientForm">
+    <div class="modal-head">
+      <h3 id="clientDialogTitle">Novo cliente</h3>
+      <button type="button" class="icon-btn" data-close="clientDialog">✕</button>
+    </div>
+    <input type="hidden" id="clientId">
+    <div class="two-col">
+      <div><label>Nome *</label><input id="clientName" required></div>
+      <div><label>Telefone</label><input id="clientPhone" inputmode="tel"></div>
+    </div>
+    <div class="two-col">
+      <div><label>Status</label>
+        <select id="clientStage">
+          <option>Novo</option><option>Qualificando</option><option>Imóveis enviados</option>
+          <option>Visita</option><option>Proposta</option><option>Negociação</option>
+          <option>Fechado</option><option>Perdido</option>
+        </select>
+      </div>
+      <div><label>Origem</label>
+        <select id="clientSource">
+          <option>WhatsApp</option><option>Instagram</option><option>Ligação</option>
+          <option>Indicação</option><option>Portal</option><option>Outro</option>
+        </select>
+      </div>
+    </div>
+    <label>O que procura</label>
+    <input id="clientProfile" placeholder="Ex.: apartamento 3 quartos, 2 vagas">
+    <div class="two-col">
+      <div><label>Faixa de valor</label><input id="clientBudget" placeholder="Ex.: até R$ 600 mil"></div>
+      <div><label>Bairros / regiões</label><input id="clientRegions" placeholder="Ex.: Olaria, Centro"></div>
+    </div>
+    <label>Preferências</label>
+    <textarea id="clientPrefs" placeholder="Elevador, suíte, sol da manhã..."></textarea>
+    <label>O que não aceita / objeções</label>
+    <textarea id="clientObjections" placeholder="Condomínio alto, cozinha pequena..."></textarea>
+    <div class="modal-actions">
+      <button type="button" class="btn ghost" data-close="clientDialog">Cancelar</button>
+      <button type="submit" class="btn">Salvar cliente</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- DETALHE CLIENTE -->
+<dialog id="clientDetailDialog">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="detailName"></h3>
+      <button type="button" class="icon-btn" data-close="clientDetailDialog">✕</button>
+    </div>
+    <div id="detailBody"></div>
+  </div>
+</dialog>
+
+<!-- PÓS-VISITA -->
+<dialog id="visitFeedbackDialog">
+  <form class="modal" id="visitFeedbackForm">
+    <div class="modal-head">
+      <h3>Finalizar visita</h3>
+      <button type="button" class="icon-btn" data-close="visitFeedbackDialog">✕</button>
+    </div>
+    <input type="hidden" id="feedbackVisitId">
+    <label>Nível de interesse</label>
+    <div class="interest-grid">
+      <label><input type="radio" name="interest" value="Alto">🔥 Alto</label>
+      <label><input type="radio" name="interest" value="Médio">👍 Médio</label>
+      <label><input type="radio" name="interest" value="Baixo">😐 Baixo</label>
+      <label><input type="radio" name="interest" value="Descartado">❌ Descartado</label>
+    </div>
+    <label>Pontos positivos</label><textarea id="feedbackPositive"></textarea>
+    <label>Objeções</label><textarea id="feedbackObjections"></textarea>
+    <div class="two-col">
+      <div><label>Faria proposta?</label>
+        <select id="feedbackProposal"><option>Talvez</option><option>Sim</option><option>Não</option></select>
+      </div>
+      <div><label>Valor mencionado</label><input id="feedbackValue" placeholder="R$ 0,00"></div>
+    </div>
+    <div class="two-col">
+      <div><label>Próxima ação</label><input id="feedbackNext" placeholder="Ex.: retornar amanhã"></div>
+      <div><label>Quando</label><input id="feedbackWhen" type="datetime-local"></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn ghost" data-close="visitFeedbackDialog">Cancelar</button>
+      <button type="submit" class="btn">Concluir visita</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- CONFIG -->
+<dialog id="settingsDialog">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Configurações</h3>
+      <button type="button" class="icon-btn" data-close="settingsDialog">✕</button>
+    </div>
+
+    <h4>Backup</h4>
+    <div class="button-stack">
+      <button class="btn secondary" id="exportJsonBtn">Exportar backup JSON</button>
+      <label class="btn ghost file-btn">Restaurar backup JSON<input type="file" id="importJsonInput" accept=".json"></label>
+    </div>
+
+    <h4>Sincronização em nuvem</h4>
+    <p class="muted">Opcional. Funciona com Supabase. O app continua operando offline sem essa configuração.</p>
+    <label>URL do projeto Supabase</label><input id="cloudUrl" placeholder="https://xxxx.supabase.co">
+    <label>Anon key</label><input id="cloudKey" placeholder="eyJ...">
+    <div class="two-col">
+      <div><label>E-mail</label><input id="cloudEmail" type="email"></div>
+      <div><label>Senha</label><input id="cloudPassword" type="password" autocomplete="current-password"></div>
+    </div>
+    <div class="button-stack">
+      <button class="btn" id="cloudLoginBtn">Entrar e sincronizar</button>
+      <button class="btn secondary" id="syncNowBtn">Sincronizar agora</button>
+    </div>
+    <div id="cloudMessage" class="notice"></div>
+  </div>
+</dialog>
+
+<script src="js/db.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

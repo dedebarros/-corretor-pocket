@@ -1,0 +1,9 @@
+{
+  "name": "Corretor Pocket V2",
+  "short_name": "Corretor Pocket",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FAF8FA",
+  "theme_color": "#370056",
+  "description": "Organização de rua para corretores: clientes, visitas, tarefas, pós-visita e sincronização opcional em nuvem."
+}
