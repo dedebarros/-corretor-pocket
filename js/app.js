@@ -1,6 +1,7 @@
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const fmtDateTime=v=>v?new Date(v).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+const fmtFullDate=v=>v?new Date(v).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
 const brlFormatter=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 function formatBRLInput(value){
   const digits=String(value||'').replace(/\D/g,'');
@@ -166,6 +167,7 @@ async function showClient(id){
     <div class="actions">
       ${c.phone?`<a class="mini primary" href="${waLink(c.phone,'Olá, '+c.name+'.')}">WhatsApp</a><a class="mini" href="${telLink(c.phone)}">Ligar</a>`:''}
       <button class="mini" onclick="openClientForm('${c.id}')">Editar</button>
+      <button class="mini" onclick="generateClientPDF('${c.id}')">Ficha PDF</button>
       <button class="mini" onclick="prefillAction('contact','${c.id}')">Registrar contato</button>
       <button class="mini" onclick="prefillAction('visit','${c.id}')">Agendar visita</button>
     </div>
@@ -231,6 +233,53 @@ async function exportJson(){
   const data=await exportAllData(), blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`corretor-pocket-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);
 }
+function csvCell(value){return `"${String(value??'').replace(/"/g,'""')}"`}
+async function exportClientsCsv(){
+  const cs=(await clients()).sort((a,b)=>a.name.localeCompare(b.name));
+  const [ints,visits,proposals,tasks]=await Promise.all(['interactions','visits','proposals','tasks'].map(getAll));
+  const headers=['Nome','WhatsApp','Status','Origem','Perfil procurado','Faixa de valor','Regiões','Preferências','Objeções','Último contato','Última observação','Visitas','Propostas','Pendências abertas','Criado em','Atualizado em'];
+  const rows=cs.map(c=>{
+    const clientInts=ints.filter(x=>x.clientId===c.id).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+    const last=clientInts[0];
+    return [c.name,c.phone,c.stage,c.source,c.profile,c.budget,c.regions,c.preferences,c.objections,
+      last?fmtFullDate(last.createdAt):'',last?.notes||'',visits.filter(x=>x.clientId===c.id).length,
+      proposals.filter(x=>x.clientId===c.id).length,tasks.filter(x=>x.clientId===c.id&&!x.done).length,
+      fmtFullDate(c.createdAt),fmtFullDate(c.updatedAt)];
+  });
+  const csv='\uFEFF'+[headers,...rows].map(row=>row.map(csvCell).join(';')).join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}), a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=`corretor-pocket-clientes-${new Date().toISOString().slice(0,10)}.csv`;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),500);
+}
+function reportValue(value){return esc(String(value??'').trim()||'—')}
+function reportItems(title,items,render){
+  return `<section><h2>${title}</h2>${items.length?items.map(render).join(''):'<p class="empty">Nenhum registro.</p>'}</section>`;
+}
+async function generateClientPDF(id){
+  const reportWindow=window.open('','_blank');
+  if(!reportWindow){alert('Permita a abertura de pop-ups para gerar a ficha em PDF.');return;}
+  reportWindow.document.write('<p style="font-family:sans-serif;padding:24px">Preparando ficha...</p>');
+  const c=await getOne('clients',id);
+  if(!c){reportWindow.close();return;}
+  const [allInts,allVisits,allProposals,allTasks]=await Promise.all(['interactions','visits','proposals','tasks'].map(getAll));
+  const ints=allInts.filter(x=>x.clientId===id).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  const visits=allVisits.filter(x=>x.clientId===id).sort((a,b)=>new Date(b.when)-new Date(a.when));
+  const proposals=allProposals.filter(x=>x.clientId===id).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  const tasks=allTasks.filter(x=>x.clientId===id).sort((a,b)=>new Date(b.dueAt||b.createdAt)-new Date(a.dueAt||a.createdAt));
+  const generatedAt=new Date().toLocaleString('pt-BR');
+  const title=`Ficha de ${String(c.name||'cliente').replace(/[^a-zA-ZÀ-ÿ0-9 -]/g,'').trim()}`;
+  const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${reportValue(title)}</title><style>
+    @page{size:A4;margin:14mm}*{box-sizing:border-box}body{margin:0;color:#211925;font:12px Arial,sans-serif;line-height:1.45}header{border-bottom:3px solid #370056;padding-bottom:12px;margin-bottom:16px}h1{margin:0;color:#370056;font:700 25px Georgia,serif}header p{margin:4px 0 0;color:#6f6872}.status{display:inline-block;margin-top:8px;padding:5px 9px;border-radius:999px;background:#f1ecf5;color:#370056;font-weight:700}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.field{border:1px solid #e7dfe9;border-radius:8px;padding:9px;break-inside:avoid}.field b{display:block;color:#6f6872;font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}section{margin:18px 0;break-inside:auto}h2{font:700 16px Georgia,serif;color:#370056;border-bottom:1px solid #e7dfe9;padding-bottom:5px;margin:0 0 9px}.entry{border-left:3px solid #c4a24c;padding:7px 10px;margin:0 0 8px;break-inside:avoid}.entry b{color:#370056}.entry p{margin:3px 0}.muted,.empty{color:#6f6872}.signature{margin-top:24px;padding-top:12px;border-top:1px solid #e7dfe9;text-align:center;color:#6f6872}.signature strong{display:block;color:#370056;font:700 14px Georgia,serif}@media print{.no-print{display:none}}@media(max-width:600px){.grid{grid-template-columns:1fr}}
+  </style></head><body><header><h1>Corretor Pocket</h1><p>Ficha completa do cliente</p><span class="status">${reportValue(c.stage||'Novo')}</span></header>
+  <div class="grid"><div class="field"><b>Cliente</b>${reportValue(c.name)}</div><div class="field"><b>WhatsApp</b>${reportValue(c.phone)}</div><div class="field"><b>Origem</b>${reportValue(c.source)}</div><div class="field"><b>Faixa de valor</b>${reportValue(c.budget)}</div><div class="field"><b>Perfil procurado</b>${reportValue(c.profile)}</div><div class="field"><b>Regiões</b>${reportValue(c.regions)}</div><div class="field"><b>Preferências</b>${reportValue(c.preferences)}</div><div class="field"><b>Objeções / não aceita</b>${reportValue(c.objections)}</div></div>
+  ${reportItems('Histórico de contatos',ints,x=>`<div class="entry"><b>${reportValue(x.type||'Contato')} - ${fmtFullDate(x.createdAt)}</b><p>${reportValue([x.channel,x.result].filter(Boolean).join(' / '))}</p><p>${reportValue(x.notes)}</p></div>`)}
+  ${reportItems('Visitas',visits,x=>`<div class="entry"><b>${fmtFullDate(x.when)} - ${reportValue(x.status||'Agendada')}</b><p><strong>Imóvel:</strong> ${reportValue(x.property)}</p><p><strong>Endereço:</strong> ${reportValue(x.address)}</p><p><strong>Interesse:</strong> ${reportValue(x.feedbackInterest)} | <strong>Valor mencionado:</strong> ${reportValue(x.feedbackValue)}</p><p><strong>Pontos positivos:</strong> ${reportValue(x.feedbackPositive)}</p><p><strong>Objeções:</strong> ${reportValue(x.feedbackObjections)}</p></div>`)}
+  ${reportItems('Propostas',proposals,x=>`<div class="entry"><b>${fmtFullDate(x.createdAt)} - ${reportValue(x.status||'Aberta')}</b><p><strong>Imóvel:</strong> ${reportValue(x.property)} | <strong>Valor:</strong> ${reportValue(x.value)}</p><p>${reportValue(x.notes)}</p></div>`)}
+  ${reportItems('Pendências e próximas ações',tasks,x=>`<div class="entry"><b>${reportValue(x.done?'Concluída':'Pendente')} - ${reportValue(x.title)}</b><p>Prazo: ${fmtFullDate(x.dueAt)}</p></div>`)}
+  <div class="signature"><span>Gerado em ${generatedAt}</span><strong>Criação de André Barros Costa</strong></div></body></html>`;
+  reportWindow.document.open();reportWindow.document.write(html);reportWindow.document.close();reportWindow.focus();
+  setTimeout(()=>reportWindow.print(),500);
+}
 async function importJson(file){
   const text=await file.text(), data=JSON.parse(text); await importAllData(data); await render(); alert('Backup restaurado.');
 }
@@ -262,9 +311,10 @@ document.addEventListener('DOMContentLoaded',async()=>{
   $('#clientSearch').addEventListener('input',renderClients);
   $('#settingsBtn').addEventListener('click',async()=>{await loadSettings();openDlg('settingsDialog')});
   $('#exportJsonBtn').addEventListener('click',exportJson);
+  $('#exportCsvBtn').addEventListener('click',exportClientsCsv);
   $('#importJsonInput').addEventListener('change',e=>e.target.files[0]&&importJson(e.target.files[0]));
   $('#cloudLoginBtn').addEventListener('click',cloudLogin); $('#syncNowBtn').addEventListener('click',syncNow);
   await fillClientSelect(); await render();
-  if('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js?v=2.2');
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js?v=2.3');
   window.addEventListener('online',async()=>{if(await Cloud.enabled()) try{await Cloud.sync();await render()}catch{}});
 });

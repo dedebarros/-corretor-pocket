@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#370056">
   <title>Corretor Pocket V2</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/app.css?v=2.2">
+  <link rel="stylesheet" href="css/app.css?v=2.3">
 </head>
 <body>
 <div class="app">
@@ -232,6 +232,12 @@
       <label class="btn ghost file-btn">Restaurar backup JSON<input type="file" id="importJsonInput" accept=".json"></label>
     </div>
 
+    <h4>Relatórios e transferência</h4>
+    <p class="muted">Use o CSV para levar a lista de clientes ao Excel ou a outro CRM. A ficha em PDF fica disponível dentro de cada cliente.</p>
+    <div class="button-stack">
+      <button class="btn secondary" id="exportCsvBtn">Exportar clientes em CSV</button>
+    </div>
+
     <h4>Sincronização em nuvem</h4>
     <p class="muted">Opcional. Funciona com Supabase. O app continua operando offline sem essa configuração.</p>
     <label>URL do projeto Supabase</label><input id="cloudUrl" placeholder="https://xxxx.supabase.co">
@@ -248,8 +254,8 @@
   </div>
 </dialog>
 
-<script src="js/db.js?v=2.2"></script>
-<script src="js/cloud.js?v=2.2"></script>
-<script src="js/app.js?v=2.2"></script>
+<script src="js/db.js?v=2.3"></script>
+<script src="js/cloud.js?v=2.3"></script>
+<script src="js/app.js?v=2.3"></script>
 </body>
 </html>
