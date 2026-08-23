@@ -243,6 +243,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
   $('#importJsonInput').addEventListener('change',e=>e.target.files[0]&&importJson(e.target.files[0]));
   $('#cloudLoginBtn').addEventListener('click',cloudLogin); $('#syncNowBtn').addEventListener('click',syncNow);
   await fillClientSelect(); await render();
-  if('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js');
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js?v=2.1');
   window.addEventListener('online',async()=>{if(await Cloud.enabled()) try{await Cloud.sync();await render()}catch{}});
 });
